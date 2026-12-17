@@ -1,0 +1,22 @@
+{
+  "datasetKind": "public-traffic",
+  "repositories": {
+    "1500677772": {
+      "label": "abinadwan/repopulse-v011-traffic-fixture",
+      "series": {
+        "clones": {},
+        "views": {
+          "2026-12-16": {
+            "observedAt": "2026-12-17T12:00:00.000Z",
+            "state": "available",
+            "value": {
+              "count": 0,
+              "uniques": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": 1
+}
