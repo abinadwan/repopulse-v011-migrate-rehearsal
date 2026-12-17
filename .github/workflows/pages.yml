@@ -1,0 +1,33 @@
+name: CI — Synthetic Pages validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.21.0'
+      - name: Verify and build synthetic site
+        run: |
+          node --test
+          node --input-type=module -e 'import { buildSyntheticPages } from "./src/automation/pages.mjs"; await buildSyntheticPages(process.env.RUNNER_TEMP + "/repopulse-site");'
+      - name: Verify exact publication inventory
+        run: |
+          cd "$RUNNER_TEMP/repopulse-site"
+          test "$(find . -mindepth 1 | LC_ALL=C sort)" = "$(printf '%s\n' ./LICENSE ./feed.json ./index.html)"
+          for file in LICENSE feed.json index.html; do
+            test -f "$file" && test ! -L "$file" || exit 1
+          done
