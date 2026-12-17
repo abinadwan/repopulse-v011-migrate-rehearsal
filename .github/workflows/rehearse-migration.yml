@@ -1,0 +1,37 @@
+name: Synthetic migration rehearsal
+on: workflow_dispatch
+permissions:
+  contents: write
+concurrency: rehearsal-migration
+jobs:
+  migrate:
+    if: github.repository == 'abinadwan/repopulse-v011-migrate-rehearsal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.21.0'
+          package-manager-cache: false
+      - name: Generate synthetic source and run offline validation
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          import {emptyHistory} from './src/history/history.mjs';
+          const h=emptyHistory('private'), pin='1500677772', slug='abinadwan/repopulse-v011-traffic-fixture';
+          const observedAt='2026-12-17T12:00:00.000Z', row={state:'available',observedAt,value:{count:0,uniques:0}};
+          h.repositories[pin]={identity:{id:pin,slug,nodeId:'synthetic-fixture',private:false,lastSeenAt:observedAt},series:{metrics:{},views:{'2026-12-16':row,'2026-12-15':row},clones:{},referrers:{},paths:{},releases:{}},health:{},lastAssetSamples:{},assetDiscontinuities:{}};
+          const dir=process.env.RUNNER_TEMP;
+          writeFileSync(dir+'/synthetic.json',JSON.stringify(h));
+          writeFileSync(dir+'/approvals.json',JSON.stringify({schemaVersion:1,repositories:[{owner:'abinadwan',repo:'repopulse-v011-traffic-fixture',expectedId:pin,enabled:true,publishFrom:'2026-12-16'}]}));
+          JS
+          node src/automation/migrate.mjs "$RUNNER_TEMP/synthetic.json" "$RUNNER_TEMP/approvals.json"
+      - name: Apply and replay using native installation token
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node src/automation/migrate.mjs "$RUNNER_TEMP/synthetic.json" "$RUNNER_TEMP/approvals.json" --apply
+          node src/automation/migrate.mjs "$RUNNER_TEMP/synthetic.json" "$RUNNER_TEMP/approvals.json" --apply
